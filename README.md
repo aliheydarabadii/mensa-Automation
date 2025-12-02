@@ -11,7 +11,7 @@ This mini-project automates the Polimi/360Welfare login flow with Selenium and a
 
 - Python 3.9+
 - Google Chrome or Chromium
-- `pip install python-telegram-bot==21.5 selenium webdriver-manager pyotp`
+- `pip install -r test/requirements.txt` (installs python-telegram-bot, selenium, webdriver-manager, pyotp, python-dotenv)
 
 > **Security tip:** never hardcode credentials or TOTP secrets in the scripts when deploying. Use environment variables instead.
 
@@ -58,7 +58,49 @@ Send `/login` to your bot. It will:
 2. Launch Selenium (headless by default).
 3. Reply with success/failure, the token (if found), and the latest log lines.
 
-Use `/help` or `/start` for quick instructions inside Telegram.
+Use `/help` or `/start` for quick instructions inside Telegram—the bot now renders a persistent `/login` button so you can simply tap instead of typing the command every time.
+
+If you declare multiple profiles via `POLIMI_PROFILES`, the bot shows buttons so you can choose which set of credentials (and TOTP secret) should be used for the login attempt.
+
+## Docker
+
+Build the image (from repo root):
+
+```bash
+docker build -t polimi-login .
+```
+
+Create a `.env` file with your secrets (never check it into git):
+
+```bash
+cat <<'EOF' > .env
+TELEGRAM_BOT_TOKEN=123456:ABCDEF
+TELEGRAM_ALLOWED_USER_IDS=11111,22222
+# Optional default credentials (used when no profile buttons are defined)
+POLIMI_USERNAME=your_username
+POLIMI_PASSWORD=your_password
+POLIMI_TOTP_SECRET=BASE32_SECRET
+
+# Multiple profiles show buttons in Telegram:
+POLIMI_PROFILES=main,backup
+POLIMI_USERNAME_MAIN=primary_username
+POLIMI_PASSWORD_MAIN=primary_password
+POLIMI_TOTP_SECRET_MAIN=PRIMARY_BASE32
+POLIMI_USERNAME_BACKUP=secondary_username
+POLIMI_PASSWORD_BACKUP=secondary_password
+POLIMI_TOTP_SECRET_BACKUP=SECONDARY_BASE32
+POLIMI_LABEL_MAIN="اصلی"
+POLIMI_LABEL_BACKUP="پشتیبان"
+EOF
+```
+
+Run it by mounting the `.env` file so Docker can import those variables:
+
+```bash
+docker run --rm --env-file .env polimi-login
+```
+
+The container now installs Google Chrome Stable and lets `webdriver-manager` pull the matching ChromeDriver automatically, so the Selenium session works even after Chrome updates.
 
 ## Troubleshooting
 

@@ -12,13 +12,17 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
+def _str_to_bool(value: str) -> bool:
+    return value.lower() in {"1", "true", "yes", "on"}
+
+
 # -------- CONFIGURE --------
-BASE_URL = "https://login.360welfare.it/index.php?E=1"   # page with Accedi / "Accedi come Politecnico"
+BASE_URL = os.environ.get("POLIMI_BASE_URL", "https://login.360welfare.it/index.php?E=1")
 USERNAME = os.environ.get("POLIMI_USERNAME", "")
 PASSWORD = os.environ.get("POLIMI_PASSWORD", "")
-TOTP_SECRET = os.environ.get("POLIMI_TOTP_SECRET", "")      # your Base32 TOTP secret from the QR code
-HEADLESS = False                         # set True to run without opening a browser window
-POST_LOGIN_PAUSE = 2                     # seconds to keep the browser open before quitting
+TOTP_SECRET = os.environ.get("POLIMI_TOTP_SECRET", "")
+HEADLESS = _str_to_bool(os.environ.get("LOGIN_HEADLESS", "0"))
+POST_LOGIN_PAUSE = float(os.environ.get("POLIMI_POST_LOGIN_PAUSE", "2"))
 # ---------------------------
 
 
@@ -37,6 +41,9 @@ def perform_login(
     Executes the full login flow and returns a dictionary containing the outcome
     along with human-readable log messages and the extracted token if available.
     """
+    if not username or not password or not totp_secret:
+        raise RuntimeError("Missing credentials or TOTP secret. Set POLIMI_USERNAME, POLIMI_PASSWORD, and POLIMI_TOTP_SECRET.")
+
     logs = []
     result: Dict[str, Any] = {
         "success": False,
